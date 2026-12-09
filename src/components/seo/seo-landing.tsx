@@ -55,6 +55,13 @@ export function SeoLandingPage({ landing }: { landing: SeoLanding }) {
       if (path === "/platforms") return { href: path, label: "Platforms" };
       if (path === "/pricing") return { href: path, label: "Pricing" };
       if (path === "/mcp") return { href: path, label: "MCP overview" };
+      if (path === "/docs/mcp") return { href: path, label: "MCP docs" };
+      if (path === "/integrations/n8n")
+        return { href: path, label: "n8n integration guide" };
+      if (path === "/integrations/make")
+        return { href: path, label: "Make integration guide" };
+      if (path === "/integrations/zapier")
+        return { href: path, label: "Zapier integration guide" };
       if (path === "/changelog") return { href: path, label: "Changelog" };
       if (path === "/api-reference")
         return { href: path, label: "API reference" };

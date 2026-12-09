@@ -19,7 +19,10 @@ export const marketingFooter = {
   developers: [
     { href: "/docs", label: "Documentation" },
     { href: "/api-reference", label: "API reference" },
-    { href: "/social-media-api-for-n8n", label: "n8n" },
+    { href: "/docs/mcp", label: "MCP" },
+    { href: "/integrations/n8n", label: "n8n" },
+    { href: "/integrations/make", label: "Make" },
+    { href: "/integrations/zapier", label: "Zapier" },
     { href: "/changelog", label: "Changelog" },
     { href: "/blog", label: "Blog" },
   ],

@@ -58,12 +58,22 @@ Last updated: 2026-12-09 (Europe/Paris)
 - `.env.example` Stripe var names; `DEPLOYMENT.md` Stripe Dashboard steps
 - Unit tests: webhook HMAC + limit helpers
 
+## Done (Phase 5 slice — MCP + automation prep)
+
+- Local MCP stdio scaffold (`packages/mcp-server`, `npm run mcp`) wrapping `/api/v1` with workspace API key
+- Tools: `list_accounts`, `prepare_post`, `publish_post` (approved), `schedule_post`, `get_post_status`
+- Handler logic in `packages/mcp-server` (re-exported from `src/lib/mcp`); Meta consent / customer-key copy on `/mcp`, SEO landings, `/docs/mcp`
+- Thin JS (`packages/sdk-js`) + Python (`packages/sdk-python`) SDK stubs
+- Integration guides: `/integrations/n8n`, `/integrations/make`, `/integrations/zapier` (BYO HTTP + webhooks; native apps coming soon / not submitted)
+- Out of scope kept honest: no Zapier/Make store submissions; no multi-platform beyond Meta
+
 ## Outstanding (later phases)
 
-- Remaining Phase 5: more networks, MCP implementation, SDKs
+- Remaining Phase 5: more networks; hosted MCP product; publish SDKs to registries
 - Finish S3 SigV4 presigned PUT when AWS SDK/signer is added
 - Live Meta App Review submission after credentials + screencast
 - Live Stripe checkout (blocked on Dashboard products/prices/keys)
+- Native n8n/Make/Zapier apps (intentionally not started)
 
 ## External dependencies
 

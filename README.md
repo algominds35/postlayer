@@ -13,7 +13,7 @@ Premium developer-first social media infrastructure. Connect, publish, schedule,
 
 ## Status
 
-Phases 1–4: marketing site, auth, Meta OAuth/publish, **unified `/v1` publishing API**, durable scheduler, docs + playground, **App Review packet + security hardening + deployment docs**. See [PROGRESS.md](./PROGRESS.md), [META_APP_REVIEW.md](./META_APP_REVIEW.md), and [DEPLOYMENT.md](./DEPLOYMENT.md).
+Phases 1–5 slices: marketing site, auth, Meta OAuth/publish, **unified `/v1` publishing API**, durable scheduler, docs + playground, App Review packet, free tools/SEO landings, Stripe billing foundation, **local MCP scaffold + SDK stubs + automation guides**. See [PROGRESS.md](./PROGRESS.md), [META_APP_REVIEW.md](./META_APP_REVIEW.md), and [DEPLOYMENT.md](./DEPLOYMENT.md).
 
 ## Local setup
 
@@ -40,6 +40,7 @@ cp .env.example .env.local
 - [`supabase/migrations/002_phase2_meta.sql`](./supabase/migrations/002_phase2_meta.sql)
 - [`supabase/migrations/003_phase3_api.sql`](./supabase/migrations/003_phase3_api.sql)
 - [`supabase/migrations/004_phase4_security.sql`](./supabase/migrations/004_phase4_security.sql)
+- [`supabase/migrations/005_phase5_stripe.sql`](./supabase/migrations/005_phase5_stripe.sql) (billing)
 
 4. In Supabase Auth settings, configure Site URL + Redirect `…/api/auth/callback`.
 
@@ -80,6 +81,23 @@ curl -X POST "$APP_URL/api/internal/jobs/process" \
 - Auth: `Authorization: Bearer pl_live_…` (keys hashed at rest)
 - Never invents successful publishes — Meta adapter results only
 
+## MCP server (local scaffold)
+
+Stdio MCP tools wrap `/api/v1` with **your workspace API key**. Not a hosted multi-agent product; Meta OAuth consent stays in the dashboard.
+
+```bash
+export POSTLAYER_API_KEY=pl_test_your_key
+export POSTLAYER_BASE_URL=http://localhost:3000
+npm run mcp
+```
+
+Details: [`packages/mcp-server/README.md`](./packages/mcp-server/README.md), [`/mcp`](./src/app/(marketing)/mcp), [`/docs/mcp`](./src/lib/docs/content.ts).
+
+## SDK stubs & automations
+
+- JS: [`packages/sdk-js`](./packages/sdk-js) · Python: [`packages/sdk-python`](./packages/sdk-python)
+- n8n / Make / Zapier BYO guides: `/integrations/n8n`, `/integrations/make`, `/integrations/zapier`
+
 ## Scripts
 
 | Script | Purpose |
@@ -90,6 +108,7 @@ curl -X POST "$APP_URL/api/internal/jobs/process" \
 | `npm test` | Unit tests (Vitest) |
 | `npm run lint` | ESLint |
 | `npm run worker:scheduler` | Poll `/api/internal/jobs/process` |
+| `npm run mcp` | Local MCP stdio server |
 
 ## Untested without credentials
 

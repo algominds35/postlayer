@@ -14,7 +14,7 @@ export const docSections: DocSection[] = [
     keywords: ["start", "setup", "hello", "first", "key"],
     body: `## 1. Configure the environment
 
-Copy \`.env.example\` → \`.env.local\` and set Supabase, \`TOKEN_ENCRYPTION_KEY\`, and Meta credentials. Apply migrations \`001\`–\`004\`. See also \`DEPLOYMENT.md\` and \`META_APP_REVIEW.md\`.
+Copy \`.env.example\` → \`.env.local\` and set Supabase, \`TOKEN_ENCRYPTION_KEY\`, and Meta credentials. Apply migrations \`001\`–\`005\` (include Stripe tables if using billing). See also \`DEPLOYMENT.md\` and \`META_APP_REVIEW.md\`.
 
 ## 2. Create an API key
 
@@ -206,6 +206,45 @@ curl -X POST "$APP_URL/api/internal/jobs/process" \\
 \`\`\`
 
 Jobs are claimed with \`FOR UPDATE SKIP LOCKED\` (migration 003). Stale locks are requeued. Cancel via \`POST /api/v1/posts/{id}/cancel\` while status is \`scheduled\`.`,
+  },
+  {
+    slug: "mcp",
+    title: "MCP server (local scaffold)",
+    summary: "Stdio MCP tools wrapping /v1 with your API key — not a hosted multi-agent product.",
+    keywords: ["mcp", "agents", "tools", "cursor", "stdio"],
+    body: `## Honest status
+
+PostLayer includes a **local MCP scaffold** under \`packages/mcp-server\`. It is architecture prep for agent runtimes (e.g. Cursor MCP config), **not** a live hosted multi-agent SaaS and **not** a bypass of Meta consent.
+
+- Tools authenticate with \`POSTLAYER_API_KEY\` (workspace key)
+- Meta Instagram/Facebook accounts must already be connected in the dashboard
+- \`publish_post\` / \`schedule_post\` require \`approved: true\`
+
+## Tools
+
+| Tool | Behavior |
+| --- | --- |
+| \`list_accounts\` | \`GET /v1/accounts\` |
+| \`prepare_post\` | Local validation only |
+| \`publish_post\` | \`POST /v1/posts\` when \`approved=true\` |
+| \`schedule_post\` | \`POST /v1/posts\` + \`scheduledAt\` when \`approved=true\` |
+| \`get_post_status\` | \`GET /v1/posts/{id}\` |
+
+## Run locally
+
+\`\`\`bash
+export POSTLAYER_API_KEY=pl_test_…
+export POSTLAYER_BASE_URL=http://localhost:3000
+npm run mcp
+\`\`\`
+
+See \`packages/mcp-server/README.md\` and marketing page \`/mcp\`.
+
+## SDKs & automations
+
+- JS stub: \`packages/sdk-js\`
+- Python stub: \`packages/sdk-python\`
+- n8n / Make / Zapier: bring-your-own HTTP + webhooks — \`/integrations/n8n\`, \`/integrations/make\`, \`/integrations/zapier\``,
   },
   {
     slug: "examples",

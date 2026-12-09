@@ -12,6 +12,7 @@ describe("docs content", () => {
       "platform-limits",
       "account-connection",
       "scheduling",
+      "mcp",
       "examples",
     ]) {
       expect(slugs).toContain(required);

@@ -1,0 +1,17 @@
+{
+  "name": "@postlayer/mcp-server",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Local MCP scaffold for PostLayer /v1 (customer API key auth). Not a hosted multi-agent product.",
+  "type": "module",
+  "bin": {
+    "postlayer-mcp": "./src/index.mjs"
+  },
+  "scripts": {
+    "start": "node ./src/index.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
