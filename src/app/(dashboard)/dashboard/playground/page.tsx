@@ -1,4 +1,4 @@
-import { EmptyState } from "@/components/dashboard/empty-state";
+import { PlaygroundPanel } from "@/components/dashboard/playground-panel";
 
 export default function Page() {
   return (
@@ -7,12 +7,11 @@ export default function Page() {
         <h1 className="font-[family-name:var(--font-display)] text-3xl tracking-tight">
           API Playground
         </h1>
+        <p className="mt-2 text-sm text-[var(--muted-foreground)]">
+          Authenticated requests against the versioned REST API.
+        </p>
       </div>
-      <EmptyState
-        title="API Playground"
-        description="Try authenticated requests against the versioned REST API."
-        phaseNote="Interactive calls unlock when /v1 endpoints ship in Phase 3."
-      />
+      <PlaygroundPanel />
     </div>
   );
 }

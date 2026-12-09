@@ -1,35 +1,33 @@
-import { PageShell } from "@/components/marketing/page-shell";
+import { DocsSearch } from "@/components/docs/docs-search";
+import { docSections } from "@/lib/docs/content";
 import { createMetadata } from "@/lib/seo";
 
 export const metadata = createMetadata({
   title: "Developer documentation",
-  description: "Documentation shell for authentication, workspaces, publishing, scheduling, and webhooks. Deep guides expand as the API ships.",
+  description:
+    "Quickstart, authentication, errors, webhooks, platform limits, scheduling, and API examples for PostLayer /v1.",
   path: "/docs",
 });
 
-export default function Page() {
+export default function DocsIndexPage() {
   return (
-    <PageShell
-      eyebrow="Docs"
-      title="Developer documentation"
-      description="Documentation shell for authentication, workspaces, publishing, scheduling, and webhooks. Deep guides expand as the API ships."
-    >
-      <div className="grid gap-4 md:grid-cols-2">
-        {[
-          ["Quickstart", "Create a workspace, mint an API key, and call the health endpoint."],
-          ["Authentication", "Email/password via Supabase Auth for the dashboard; API keys for programmatic access."],
-          ["Concepts", "Workspaces, memberships, connected accounts, posts, and media."],
-          ["Errors", "Structured error codes and retry guidance (Phase 3)."],
-        ].map(([title, copy]) => (
-          <div key={title} className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-5">
-            <h2 className="font-medium">{title}</h2>
-            <p className="mt-2 text-sm text-[var(--muted-foreground)]">{copy}</p>
-          </div>
-        ))}
-      </div>
-      <p className="mt-8 text-sm text-[var(--muted-foreground)]">
-        See also the <a className="text-[var(--accent)] hover:underline" href="/api-reference">API reference</a>.
+    <div>
+      <p className="text-sm font-medium tracking-wide text-[var(--accent)]">
+        Docs
       </p>
-    </PageShell>
+      <h1 className="mt-2 font-[family-name:var(--font-display)] text-4xl tracking-tight md:text-5xl">
+        Developer documentation
+      </h1>
+      <p className="mt-4 max-w-2xl text-[var(--muted-foreground)]">
+        Searchable guides for the versioned REST API. Live OpenAPI at{" "}
+        <a className="text-[var(--accent)] hover:underline" href="/api/v1/openapi.json">
+          /api/v1/openapi.json
+        </a>
+        .
+      </p>
+      <div className="mt-10">
+        <DocsSearch sections={docSections} />
+      </div>
+    </div>
   );
 }

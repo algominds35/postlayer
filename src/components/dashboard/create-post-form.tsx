@@ -20,6 +20,7 @@ export function CreatePostForm({
   const [socialAccountId, setSocialAccountId] = useState(liveAccounts[0]?.id ?? "");
   const [text, setText] = useState("");
   const [mediaUrl, setMediaUrl] = useState("");
+  const [scheduledAt, setScheduledAt] = useState("");
   const [result, setResult] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -38,23 +39,38 @@ export function CreatePostForm({
     setError(null);
     setResult(null);
     startTransition(async () => {
+      const payload: Record<string, unknown> = {
+        socialAccountId,
+        text: text || undefined,
+        mediaUrls: mediaUrl ? [mediaUrl] : undefined,
+      };
+      if (scheduledAt) {
+        const iso = new Date(scheduledAt).toISOString();
+        payload.scheduledAt = iso;
+      }
+
       const res = await fetch("/api/publish", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          socialAccountId,
-          text: text || undefined,
-          mediaUrls: mediaUrl ? [mediaUrl] : undefined,
-        }),
+        body: JSON.stringify(payload),
       });
       const json = (await res.json().catch(() => ({}))) as {
         success?: boolean;
         errorMessage?: string;
         externalPostId?: string;
         permalink?: string;
+        status?: string;
+        postId?: string;
+        scheduledAt?: string;
       };
       if (!res.ok || !json.success) {
         setError(json.errorMessage || "Publish failed");
+        return;
+      }
+      if (json.status === "scheduled") {
+        setResult(
+          `Scheduled ${json.postId} for ${json.scheduledAt ?? scheduledAt}. Worker must be running to deliver.`,
+        );
         return;
       }
       setResult(
@@ -110,6 +126,20 @@ export function CreatePostForm({
         </p>
       </div>
 
+      <div className="space-y-2">
+        <Label htmlFor="schedule">Schedule (optional)</Label>
+        <Input
+          id="schedule"
+          type="datetime-local"
+          value={scheduledAt}
+          onChange={(e) => setScheduledAt(e.target.value)}
+        />
+        <p className="text-xs text-[var(--muted-foreground)]">
+          Leaves empty to publish immediately. Scheduled posts require the durable job worker
+          (`npm run worker:scheduler` or cron on <code>/api/internal/jobs/process</code>).
+        </p>
+      </div>
+
       {error && (
         <div role="alert" className="rounded-lg border border-red-500/30 bg-red-500/5 px-4 py-3 text-sm">
           {error}
@@ -122,7 +152,7 @@ export function CreatePostForm({
       )}
 
       <Button type="submit" variant="accent" disabled={pending}>
-        {pending ? "Publishing…" : "Publish now"}
+        {pending ? "Working…" : scheduledAt ? "Schedule post" : "Publish now"}
       </Button>
     </form>
   );
