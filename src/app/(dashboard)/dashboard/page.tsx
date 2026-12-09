@@ -94,8 +94,11 @@ export default async function DashboardOverviewPage() {
             .
           </li>
           <li>
-            Connected accounts stay empty until Meta OAuth ships in Phase 2 — we will
-            not invent connect success.
+            Connect Instagram or Facebook under{" "}
+            <Link href="/dashboard/accounts" className="text-[var(--accent)] hover:underline">
+              Connected Accounts
+            </Link>{" "}
+            (real Meta OAuth — never simulated).
           </li>
           <li>
             Review plan limits in{" "}

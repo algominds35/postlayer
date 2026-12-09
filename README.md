@@ -8,13 +8,11 @@ Premium developer-first social media infrastructure. Connect, publish, schedule,
 
 - Next.js (App Router) + TypeScript + Tailwind CSS
 - Supabase Auth + PostgreSQL
-- Modular `src/adapters/social` reserved for future providers (Meta first)
+- Modular `src/adapters/social` — **Meta Instagram + Facebook live**; other networks coming soon
 
-## Phase 1 status
+## Status
 
-Marketing site, brand theme (light/dark), email/password auth wiring, database migrations, dashboard shell, and functional Overview / Settings / API Keys (hashed secrets). Connected accounts and publishing are **not** simulated.
-
-See [PROGRESS.md](./PROGRESS.md) for done / outstanding / external dependencies.
+Phases 1–2: marketing site, auth wiring, dashboard, **real Meta OAuth + publishing paths** (never simulated). See [PROGRESS.md](./PROGRESS.md) and [META_APP_REVIEW.md](./META_APP_REVIEW.md).
 
 ## Local setup
 
@@ -28,21 +26,26 @@ cp .env.example .env.local
 
 - `NEXT_PUBLIC_SUPABASE_URL`
 - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-- `SUPABASE_SERVICE_ROLE_KEY` (optional for Phase 1 user-session API key flows via RLS)
+- `SUPABASE_SERVICE_ROLE_KEY` (required for Meta deauthorize / data-deletion callbacks)
 - `NEXT_PUBLIC_APP_URL` (e.g. `http://localhost:3000`)
+- `TOKEN_ENCRYPTION_KEY` (required before connecting Meta accounts)
+- `META_APP_ID` / `META_APP_SECRET` / optional `META_OAUTH_REDIRECT_URI`
+- Optional `S3_*` for media hosting
 
-3. Apply the SQL migration in the Supabase SQL editor (or CLI):
+3. Apply SQL migrations in the Supabase SQL editor (or CLI):
 
 - [`supabase/migrations/001_initial_schema.sql`](./supabase/migrations/001_initial_schema.sql)
+- [`supabase/migrations/002_phase2_meta.sql`](./supabase/migrations/002_phase2_meta.sql)
 
-4. In Supabase Auth settings, configure:
+4. In Supabase Auth settings, configure Site URL + Redirect `…/api/auth/callback`.
 
-- Site URL: `http://localhost:3000`
-- Redirect: `http://localhost:3000/api/auth/callback`
+5. In Meta App Dashboard, register:
 
-   For local password-only testing you may disable “Confirm email”.
+- OAuth redirect: `{APP_URL}/api/oauth/meta/callback`
+- Deauthorize: `{APP_URL}/api/meta/deauthorize`
+- Data deletion: `{APP_URL}/api/meta/data-deletion`
 
-5. Install and run:
+6. Install and run:
 
 ```bash
 npm install
@@ -61,4 +64,4 @@ npm run dev
 
 ## Untested without credentials
 
-Auth signup/login, workspace bootstrap trigger, API key CRUD against Postgres, and any Meta OAuth/publish paths require a live Supabase (and later Meta) project.
+Auth/signup, workspace bootstrap, API keys against Postgres, **live Meta OAuth/publish**, and S3 uploads require real credentials. Missing env yields clear errors — never fake success.

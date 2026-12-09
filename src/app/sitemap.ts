@@ -18,6 +18,7 @@ const routes = [
   "/privacy",
   "/terms",
   "/data-deletion",
+  "/data-deletion/status",
   "/login",
   "/register",
 ];
