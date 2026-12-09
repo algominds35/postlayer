@@ -3,6 +3,7 @@ import { z } from "zod";
 import { scopesForProvider } from "@/lib/meta/env";
 import { requireWorkspaceContext } from "@/lib/auth-context";
 import { decryptSecret, isTokenEncryptionConfigured } from "@/lib/crypto/token-encryption";
+import { checkPlanLimit } from "@/lib/billing/limits";
 
 const bodySchema = z.object({
   sessionId: z.string().uuid(),
@@ -70,6 +71,34 @@ export async function POST(request: Request) {
   const provider = session.provider as "meta_instagram" | "meta_facebook";
   const scopes = scopesForProvider(provider);
   const now = new Date().toISOString();
+
+  const { data: existingAccounts } = await ctx.supabase
+    .from("social_accounts")
+    .select("external_account_id, status")
+    .eq("workspace_id", ctx.workspace.id)
+    .eq("status", "connected");
+
+  const connectedIds = new Set(
+    (existingAccounts ?? []).map((a) => a.external_account_id as string),
+  );
+  const newCount = selected.filter(
+    (s) => !connectedIds.has(s.externalAccountId),
+  ).length;
+
+  if (newCount > 0) {
+    const planCheck = checkPlanLimit({
+      planId: ctx.workspace.plan_id,
+      kind: "connected_account",
+      used: connectedIds.size,
+      delta: newCount,
+    });
+    if (!planCheck.ok) {
+      return NextResponse.json(
+        { error: planCheck.code, message: planCheck.message },
+        { status: 402 },
+      );
+    }
+  }
 
   for (const account of selected) {
     // Ensure ciphertext decrypts before write (never log token).

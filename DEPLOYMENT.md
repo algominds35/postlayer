@@ -13,6 +13,7 @@ Browser / API clients
         ├── Supabase Auth (sessions)
         ├── Supabase Postgres (RLS + service role for /v1, jobs, Meta callbacks)
         ├── Meta Graph (OAuth + publish; tokens encrypted at rest)
+        ├── Stripe (optional; checkout + Customer Portal + webhooks)
         └── S3-compatible storage (optional; public HTTPS media URLs)
         │
         ▼
@@ -30,7 +31,8 @@ Browser / API clients
    - `supabase/migrations/002_phase2_meta.sql`
    - `supabase/migrations/003_phase3_api.sql`
    - `supabase/migrations/004_phase4_security.sql`
-4. Confirm RLS policies are enabled (migrations set them). Service role bypasses RLS for `/v1` and Meta callbacks — keep the key server-only.
+   - `supabase/migrations/005_phase5_stripe.sql` (billing customers / subscriptions)
+4. Confirm RLS policies are enabled (migrations set them). Service role bypasses RLS for `/v1`, Meta callbacks, and Stripe webhooks — keep the key server-only.
 
 ## 2. Vercel
 
@@ -48,6 +50,10 @@ Browser / API clients
 | `META_OAUTH_REDIRECT_URI` | `https://YOUR_DOMAIN/api/oauth/meta/callback` |
 | `SCHEDULER_SECRET` | Long random string for job processor |
 | `S3_*` | Optional until uploads are wired |
+| `STRIPE_SECRET_KEY` | Optional until billing; server only |
+| `STRIPE_WEBHOOK_SECRET` | Stripe Dashboard → Webhooks signing secret |
+| `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | Publishable key (Checkout UI optional) |
+| `STRIPE_PRICE_DEVELOPER` / `_GROWTH` / `_BUSINESS` / `_SCALE` | Recurring Price IDs |
 
 3. Deploy production. Custom domain + HTTPS required for Meta OAuth.
 4. Smoke: `GET https://YOUR_DOMAIN/api/v1/health` and marketing `/privacy`, `/terms`, `/data-deletion`.
@@ -103,7 +109,7 @@ Run on a small always-on host (Fly, Railway, systemd). Do not expose `SCHEDULER_
 
 - [ ] HTTPS custom domain live
 - [ ] Env vars set on Vercel (no secrets in git)
-- [ ] Migrations `001`–`004` applied
+- [ ] Migrations `001`–`005` applied
 - [ ] Supabase Auth redirect URLs match production
 - [ ] Meta OAuth + deauth + data-deletion URLs match production
 - [ ] `TOKEN_ENCRYPTION_KEY` set **before** any Meta connect
@@ -147,9 +153,25 @@ Configure a stable demo for Meta App Review (and internal QA). **Do not fabricat
 
 See **Reviewer instructions** in `META_APP_REVIEW.md`: PostLayer login, Facebook test user with Page + linked IG, step list, screencast covering connect → publish → privacy/deletion.
 
+## 6. Stripe Dashboard (billing)
+
+Required before live checkout (until then the Usage and Billing page shows an honest “Configure Stripe” empty state — never a fake paid plan):
+
+1. Create Products + monthly Prices for Developer ($29), Growth ($99), Business ($299), Scale ($999). Enterprise stays custom / sales.
+2. Copy each Price ID into `STRIPE_PRICE_*` env vars.
+3. Set `STRIPE_SECRET_KEY` and `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`.
+4. Add webhook endpoint: `https://YOUR_DOMAIN/api/stripe/webhook`
+   - Events: `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`
+   - Copy signing secret → `STRIPE_WEBHOOK_SECRET`
+5. Enable Customer Portal (Settings → Billing → Customer portal) for cancel / payment method updates.
+6. Apply migration `005_phase5_stripe.sql`.
+
+**Live checkout is untested** in environments without these credentials.
+
 ## Rollback / secrets rotation
 
 - Rotate `META_APP_SECRET` → update Vercel → re-verify signed_request callbacks.
 - Rotate `TOKEN_ENCRYPTION_KEY` only with a planned re-encrypt/reconnect of all social accounts (key change invalidates ciphertext).
 - Revoke API keys in dashboard; hashed store means plaintext cannot be recovered.
 - Rotate `SCHEDULER_SECRET` and update cron/worker simultaneously.
+- Rotate Stripe keys / webhook secret in Dashboard + Vercel together; re-deliver recent events if needed.

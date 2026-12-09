@@ -1,11 +1,15 @@
 import { z } from "zod";
 import { withApiHandler } from "@/lib/api/auth";
 import { ApiHttpError } from "@/lib/api/errors";
-import { assertWithinPlanLimits, incrementUsage } from "@/lib/api/usage";
+import {
+  assertWithinPlanLimits,
+  getUsage,
+  incrementUsage,
+} from "@/lib/api/usage";
 import { createAndPublish } from "@/lib/publishing/publish-post";
-import { getPlanById } from "@/config/pricing";
 import { writeAuditEvent } from "@/lib/security/audit";
 import { assertSafeMediaUrls } from "@/lib/security/safe-url";
+import { trackConversion } from "@/lib/analytics/conversion";
 
 const createSchema = z.object({
   socialAccountIds: z.array(z.string().uuid()).min(1).max(20),
@@ -108,16 +112,23 @@ export async function POST(request: Request) {
         .eq("workspace_id", ctx.workspace.id)
         .eq("status", "scheduled");
 
-      const limit = getPlanById(ctx.workspace.plan_id).limits.scheduledPosts;
-      if ((count ?? 0) >= limit) {
+      const scheduledCheck = await assertWithinPlanLimits(
+        ctx.admin,
+        ctx.workspace.id,
+        ctx.workspace.plan_id,
+        "scheduled_post",
+        { count: count ?? 0 },
+      );
+      if (!scheduledCheck.ok) {
         throw new ApiHttpError(
           402,
-          "plan_limit_scheduled_posts",
-          `Scheduled post limit (${limit}) reached for this plan.`,
+          scheduledCheck.code,
+          scheduledCheck.message,
         );
       }
     }
 
+    const beforeUsage = await getUsage(ctx.admin, ctx.workspace.id);
     const planCheck = await assertWithinPlanLimits(
       ctx.admin,
       ctx.workspace.id,
@@ -159,6 +170,14 @@ export async function POST(request: Request) {
     }
 
     await incrementUsage(ctx.admin, ctx.workspace.id, { postsCreated: 1 });
+    if (beforeUsage.postsCreated === 0) {
+      trackConversion({
+        name: "first_publish",
+        workspaceId: ctx.workspace.id,
+        planId: ctx.workspace.plan_id,
+        postId: outcome.postId,
+      });
+    }
 
     await writeAuditEvent(ctx.admin, {
       workspaceId: ctx.workspace.id,

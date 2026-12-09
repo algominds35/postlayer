@@ -54,8 +54,8 @@ export default function Page() {
           <h2 className="text-base font-medium text-[var(--foreground)]">Plans &amp; limits</h2>
           <p>
             Plans include configurable usage limits. Exceeding limits may throttle or reject
-            requests. Enterprise terms are negotiated separately. Billing (Stripe) is out of scope
-            until enabled.
+            requests. Enterprise terms are negotiated separately. Paid plans use Stripe Checkout
+            and the Customer Portal when Stripe is configured; unpaid workspaces remain on Free.
           </p>
         </section>
 

@@ -48,22 +48,33 @@ Last updated: 2026-12-09 (Europe/Paris)
 - Honest platform claims only (live = Instagram + Facebook); MCP marked roadmap
 - Sitemap updated; footer/platform/MCP cross-links; unit tests for tool libs
 
+## Done (Phase 5 slice — Stripe billing foundation)
+
+- Migration `005_phase5_stripe.sql` (`stripe_customers`, `stripe_subscriptions`)
+- Signature-verified `/api/stripe/webhook` + checkout / Customer Portal session APIs (owners only)
+- Usage and Billing dashboard wired to real plan + usage (honest “Configure Stripe” empty state)
+- Server-side plan limits for API requests, posts, webhooks, connected accounts (graceful 402s)
+- Conversion event stubs (registration / API key / first publish) — no tokens/PII
+- `.env.example` Stripe var names; `DEPLOYMENT.md` Stripe Dashboard steps
+- Unit tests: webhook HMAC + limit helpers
+
 ## Outstanding (later phases)
 
-- Remaining Phase 5: more networks, Stripe billing, MCP implementation, SDKs
+- Remaining Phase 5: more networks, MCP implementation, SDKs
 - Finish S3 SigV4 presigned PUT when AWS SDK/signer is added
 - Live Meta App Review submission after credentials + screencast
+- Live Stripe checkout (blocked on Dashboard products/prices/keys)
 
 ## External dependencies
 
-- Supabase project (URL, anon key, service role, migrations 001–004 applied)
+- Supabase project (URL, anon key, service role, migrations 001–005 applied)
 - Production domain + hosting (e.g. Vercel) — see `DEPLOYMENT.md`
 - Meta developer app (App ID/secret, OAuth + deauth + data-deletion URLs)
 - `TOKEN_ENCRYPTION_KEY`
 - `SCHEDULER_SECRET` (+ worker or cron)
 - S3-compatible storage for public media URLs
 - Meta Business / Tech Provider verification + Advanced Access
-- Stripe (later Phase 5)
+- Stripe secret + webhook secret + `STRIPE_PRICE_*` for paid tiers
 
 ## Untested / blocked without credentials
 
@@ -77,3 +88,4 @@ Last updated: 2026-12-09 (Europe/Paris)
 - Meta App Review submission + screencast
 - Live webhook HTTPS delivery + Meta insights permissions
 - Live audit_events inserts against Postgres (migration 004)
+- **Live Stripe Checkout / Customer Portal / webhook delivery** (keys missing)

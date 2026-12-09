@@ -4,6 +4,14 @@ import { requireWorkspaceContext } from "@/lib/auth-context";
 import { createAndPublish } from "@/lib/publishing/publish-post";
 import { writeAuditEvent } from "@/lib/security/audit";
 import { assertSafeMediaUrls } from "@/lib/security/safe-url";
+import {
+  assertWithinPlanLimits,
+  getUsage,
+  incrementUsage,
+} from "@/lib/api/usage";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { getSupabaseEnv } from "@/lib/supabase/env";
+import { trackConversion } from "@/lib/analytics/conversion";
 
 const bodySchema = z.object({
   socialAccountId: z.string().uuid().optional(),
@@ -69,6 +77,64 @@ export async function POST(request: Request) {
   }
 
   try {
+    const usageClient = getSupabaseEnv().hasServiceRole
+      ? createAdminClient()
+      : ctx.supabase;
+
+    if (parsed.data.scheduledAt) {
+      const when = new Date(parsed.data.scheduledAt).getTime();
+      if (Number.isNaN(when) || when <= Date.now()) {
+        return NextResponse.json(
+          {
+            success: false,
+            errorCode: "invalid_scheduled_at",
+            errorMessage: "scheduledAt must be a future ISO-8601 timestamp.",
+          },
+          { status: 400 },
+        );
+      }
+      const { count } = await usageClient
+        .from("posts")
+        .select("id", { count: "exact", head: true })
+        .eq("workspace_id", ctx.workspace.id)
+        .eq("status", "scheduled");
+      const scheduledCheck = await assertWithinPlanLimits(
+        usageClient,
+        ctx.workspace.id,
+        ctx.workspace.plan_id,
+        "scheduled_post",
+        { count: count ?? 0 },
+      );
+      if (!scheduledCheck.ok) {
+        return NextResponse.json(
+          {
+            success: false,
+            errorCode: scheduledCheck.code,
+            errorMessage: scheduledCheck.message,
+          },
+          { status: 402 },
+        );
+      }
+    }
+
+    const beforeUsage = await getUsage(usageClient, ctx.workspace.id);
+    const planCheck = await assertWithinPlanLimits(
+      usageClient,
+      ctx.workspace.id,
+      ctx.workspace.plan_id,
+      "post",
+    );
+    if (!planCheck.ok) {
+      return NextResponse.json(
+        {
+          success: false,
+          errorCode: planCheck.code,
+          errorMessage: planCheck.message,
+        },
+        { status: 402 },
+      );
+    }
+
     const outcome = await createAndPublish(ctx.supabase, {
       workspaceId: ctx.workspace.id,
       createdBy: ctx.user.id,
@@ -103,6 +169,16 @@ export async function POST(request: Request) {
         },
         { status: 409 },
       );
+    }
+
+    await incrementUsage(usageClient, ctx.workspace.id, { postsCreated: 1 });
+    if (beforeUsage.postsCreated === 0) {
+      trackConversion({
+        name: "first_publish",
+        workspaceId: ctx.workspace.id,
+        planId: ctx.workspace.plan_id,
+        postId: outcome.postId,
+      });
     }
 
     if (outcome.status === "failed") {

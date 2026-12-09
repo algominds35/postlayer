@@ -71,7 +71,7 @@ export async function POST(request: Request) {
       ctx.workspace.id,
       ctx.workspace.plan_id,
       "webhook",
-      count ?? 0,
+      { count: count ?? 0 },
     );
     if (!planCheck.ok) {
       throw new ApiHttpError(402, planCheck.code, planCheck.message);

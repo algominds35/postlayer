@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { createClient } from "@/lib/supabase/client";
 import { getSupabaseEnv } from "@/lib/supabase/env";
+import { trackConversion } from "@/lib/analytics/conversion";
 
 type Mode = "login" | "register";
 
@@ -69,6 +70,9 @@ export function AuthForm({ mode }: { mode: Mode }) {
         },
       });
       if (signUpError) throw signUpError;
+
+      // Privacy-respecting stub — plan id only, never email/password.
+      trackConversion({ name: "registration", planId: plan });
 
       if (data.session) {
         router.push("/dashboard");

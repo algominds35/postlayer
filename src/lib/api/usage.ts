@@ -1,6 +1,9 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { PlanId } from "@/config/pricing";
-import { getPlanById } from "@/config/pricing";
+import {
+  checkPlanLimit,
+  type LimitKind,
+} from "@/lib/billing/limits";
 
 export function currentPeriodUtc() {
   const d = new Date();
@@ -80,39 +83,22 @@ export async function assertWithinPlanLimits(
   admin: SupabaseClient,
   workspaceId: string,
   planId: PlanId,
-  kind: "api_request" | "post" | "webhook",
-  webhookCount?: number,
+  kind: LimitKind,
+  opts?: { count?: number; delta?: number },
 ) {
-  const plan = getPlanById(planId);
   const usage = await getUsage(admin, workspaceId);
 
-  if (kind === "api_request" && usage.apiRequests >= plan.limits.apiRequestsPerMonth) {
-    return {
-      ok: false as const,
-      code: "plan_limit_api_requests",
-      message: `Monthly API request limit (${plan.limits.apiRequestsPerMonth}) reached for plan ${plan.name}.`,
-    };
+  let used = 0;
+  if (kind === "api_request") used = usage.apiRequests;
+  else if (kind === "post") used = usage.postsCreated;
+  else if (kind === "webhook" || kind === "connected_account" || kind === "team_member" || kind === "scheduled_post") {
+    used = opts?.count ?? 0;
   }
 
-  if (kind === "post" && usage.postsCreated >= plan.limits.postsPerMonth) {
-    return {
-      ok: false as const,
-      code: "plan_limit_posts",
-      message: `Monthly post limit (${plan.limits.postsPerMonth}) reached for plan ${plan.name}.`,
-    };
-  }
-
-  if (
-    kind === "webhook" &&
-    typeof webhookCount === "number" &&
-    webhookCount >= plan.limits.webhooks
-  ) {
-    return {
-      ok: false as const,
-      code: "plan_limit_webhooks",
-      message: `Webhook limit (${plan.limits.webhooks}) reached for plan ${plan.name}.`,
-    };
-  }
-
-  return { ok: true as const };
+  return checkPlanLimit({
+    planId,
+    kind,
+    used,
+    delta: opts?.delta,
+  });
 }

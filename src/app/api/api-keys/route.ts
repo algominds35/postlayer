@@ -3,6 +3,7 @@ import { z } from "zod";
 import { generateApiKey } from "@/lib/api-keys";
 import { requireWorkspaceContext } from "@/lib/auth-context";
 import { writeAuditEvent } from "@/lib/security/audit";
+import { trackConversion } from "@/lib/analytics/conversion";
 
 const createSchema = z.object({
   name: z.string().trim().min(1).max(80),
@@ -76,6 +77,12 @@ export async function POST(request: Request) {
     resourceType: "api_key",
     resourceId: data?.id,
     details: { name: body.data.name, prefix: generated.prefix },
+  });
+
+  trackConversion({
+    name: "api_key_created",
+    workspaceId: ctx.workspace.id,
+    planId: ctx.workspace.plan_id,
   });
 
   return NextResponse.json({
