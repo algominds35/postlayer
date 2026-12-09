@@ -1,7 +1,9 @@
 import type { MetadataRoute } from "next";
 import { absoluteUrl } from "@/lib/utils";
+import { freeTools } from "@/config/tools";
+import { seoLandings } from "@/config/seo-landings";
 
-const routes = [
+const staticRoutes = [
   "/",
   "/pricing",
   "/features",
@@ -33,10 +35,21 @@ const routes = [
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const lastModified = new Date("2026-12-09T00:00:00.000Z");
+  const routes = [
+    ...staticRoutes,
+    ...freeTools.map((t) => t.path),
+    ...seoLandings.map((l) => l.path),
+  ];
+
   return routes.map((path) => ({
     url: absoluteUrl(path),
     lastModified,
     changeFrequency: path === "/" ? "weekly" : "monthly",
-    priority: path === "/" ? 1 : 0.7,
+    priority:
+      path === "/"
+        ? 1
+        : path.startsWith("/tools") || path.includes("api")
+          ? 0.8
+          : 0.7,
   }));
 }

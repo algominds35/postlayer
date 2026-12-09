@@ -41,9 +41,16 @@ Last updated: 2026-12-09 (Europe/Paris)
 - Migration `004_phase4_security.sql` (`audit_events`)
 - Tests for SSRF, redaction, webhook verify
 
+## Done (Phase 5 slice — free tools + SEO landings)
+
+- Five browser-side free tools under `/tools` (character counter, payload validator, Instagram preview, API request generator, UTM builder)
+- Twelve SEO/Ads landing pages (API, Instagram/Facebook live, TikTok/LinkedIn/YouTube coming soon, scheduling, MCP roadmap, AI/SaaS/agency/n8n)
+- Honest platform claims only (live = Instagram + Facebook); MCP marked roadmap
+- Sitemap updated; footer/platform/MCP cross-links; unit tests for tool libs
+
 ## Outstanding (later phases)
 
-- Phase 5: More networks, Stripe billing, MCP implementation, SDKs, free tools
+- Remaining Phase 5: more networks, Stripe billing, MCP implementation, SDKs
 - Finish S3 SigV4 presigned PUT when AWS SDK/signer is added
 - Live Meta App Review submission after credentials + screencast
 
@@ -56,7 +63,7 @@ Last updated: 2026-12-09 (Europe/Paris)
 - `SCHEDULER_SECRET` (+ worker or cron)
 - S3-compatible storage for public media URLs
 - Meta Business / Tech Provider verification + Advanced Access
-- Stripe (Phase 5)
+- Stripe (later Phase 5)
 
 ## Untested / blocked without credentials
 

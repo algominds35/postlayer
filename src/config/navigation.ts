@@ -11,6 +11,7 @@ export const marketingFooter = {
     { href: "/features", label: "Features" },
     { href: "/pricing", label: "Pricing" },
     { href: "/platforms", label: "Supported platforms" },
+    { href: "/social-media-api", label: "Social Media API" },
     { href: "/integrations", label: "Integrations" },
     { href: "/mcp", label: "MCP server" },
     { href: "/tools", label: "Free tools" },
@@ -18,6 +19,7 @@ export const marketingFooter = {
   developers: [
     { href: "/docs", label: "Documentation" },
     { href: "/api-reference", label: "API reference" },
+    { href: "/social-media-api-for-n8n", label: "n8n" },
     { href: "/changelog", label: "Changelog" },
     { href: "/blog", label: "Blog" },
   ],
