@@ -2,6 +2,17 @@
 
 Production checklist for Vercel + Supabase + job scheduler. Pair with [META_APP_REVIEW.md](./META_APP_REVIEW.md).
 
+## Git source (Vercel)
+
+| Role | URL |
+| --- | --- |
+| **Deploy / Vercel import** | https://github.com/algominds35/postlayer |
+| Development (Origin) | `https://origin.cursor.com/git/algomind6/postlayer.git` |
+
+Import **GitHub** `algominds35/postlayer` into Vercel (not Origin). Production deploys from GitHub `main` once that branch holds the Phase 1–5 tip (includes `package.json`, Next.js App Router under `src/`, migrations `001`–`005`).
+
+**Honesty:** Connecting the GitHub repo to Vercel does **not** make Meta OAuth/publish or Stripe Checkout live. Those stay blocked until Dashboard credentials and production HTTPS are configured below.
+
 ## Architecture (production)
 
 ```
@@ -36,8 +47,9 @@ Browser / API clients
 
 ## 2. Vercel
 
-1. Import the Git repository; framework **Next.js**.
-2. Set environment variables (names from `.env.example` — paste values in the Vercel UI only):
+1. In [Vercel](https://vercel.com/new): **Import** → GitHub → `algominds35/postlayer` → Framework **Next.js** → Production Branch **`main`**.
+2. Root directory `/`; build `next build` / install `npm install` (or Vercel defaults). Confirm `package.json` is at the repo root after the GitHub mirror lands.
+3. Set environment variables (names from `.env.example` — paste values in the Vercel UI only):
 
 | Name | Notes |
 | --- | --- |
@@ -55,8 +67,17 @@ Browser / API clients
 | `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | Publishable key (Checkout UI optional) |
 | `STRIPE_PRICE_DEVELOPER` / `_GROWTH` / `_BUSINESS` / `_SCALE` | Recurring Price IDs |
 
-3. Deploy production. Custom domain + HTTPS required for Meta OAuth.
-4. Smoke: `GET https://YOUR_DOMAIN/api/v1/health` and marketing `/privacy`, `/terms`, `/data-deletion`.
+4. Deploy production. Custom domain + HTTPS required for Meta OAuth.
+5. Smoke: `GET https://YOUR_DOMAIN/api/v1/health` and marketing `/privacy`, `/terms`, `/data-deletion`.
+
+### Vercel next steps (checklist)
+
+1. Ensure GitHub `main` has the full stack (`package.json`, `src/`, `supabase/migrations`).
+2. Import `algominds35/postlayer` and deploy once with placeholder-safe public env if needed; expect auth/Meta/Stripe flows to fail until real secrets exist.
+3. Apply Supabase migrations `001`–`005`, then fill every required env var in the table above.
+4. Attach custom domain + HTTPS; update Meta callback URLs and Supabase Auth redirect URLs to that origin.
+5. Wire scheduler (cron/worker) with `SCHEDULER_SECRET`.
+6. Only after Meta app + tokens: test connect/publish. Only after Stripe Dashboard prices/webhook: test checkout — **do not claim either is live beforehand**.
 
 ## 3. Meta App Dashboard
 
