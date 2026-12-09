@@ -1,0 +1,155 @@
+# PostLayer deployment
+
+Production checklist for Vercel + Supabase + job scheduler. Pair with [META_APP_REVIEW.md](./META_APP_REVIEW.md).
+
+## Architecture (production)
+
+```
+Browser / API clients
+        │
+        ▼
+   Vercel (Next.js App Router)
+        │
+        ├── Supabase Auth (sessions)
+        ├── Supabase Postgres (RLS + service role for /v1, jobs, Meta callbacks)
+        ├── Meta Graph (OAuth + publish; tokens encrypted at rest)
+        └── S3-compatible storage (optional; public HTTPS media URLs)
+        │
+        ▼
+   Cron / worker → POST /api/internal/jobs/process (SCHEDULER_SECRET)
+```
+
+## 1. Supabase
+
+1. Create a project; note URL, anon key, service role key.
+2. Auth → URL configuration:
+   - Site URL = `https://YOUR_DOMAIN`
+   - Redirect URLs include `https://YOUR_DOMAIN/api/auth/callback`
+3. SQL editor (or CLI) — apply in order:
+   - `supabase/migrations/001_initial_schema.sql`
+   - `supabase/migrations/002_phase2_meta.sql`
+   - `supabase/migrations/003_phase3_api.sql`
+   - `supabase/migrations/004_phase4_security.sql`
+4. Confirm RLS policies are enabled (migrations set them). Service role bypasses RLS for `/v1` and Meta callbacks — keep the key server-only.
+
+## 2. Vercel
+
+1. Import the Git repository; framework **Next.js**.
+2. Set environment variables (names from `.env.example` — paste values in the Vercel UI only):
+
+| Name | Notes |
+| --- | --- |
+| `NEXT_PUBLIC_APP_URL` | `https://YOUR_DOMAIN` (no trailing slash) |
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Anon/public key |
+| `SUPABASE_SERVICE_ROLE_KEY` | Server only |
+| `TOKEN_ENCRYPTION_KEY` | Strong 32-byte hex/base64 or long passphrase |
+| `META_APP_ID` / `META_APP_SECRET` | Meta app |
+| `META_OAUTH_REDIRECT_URI` | `https://YOUR_DOMAIN/api/oauth/meta/callback` |
+| `SCHEDULER_SECRET` | Long random string for job processor |
+| `S3_*` | Optional until uploads are wired |
+
+3. Deploy production. Custom domain + HTTPS required for Meta OAuth.
+4. Smoke: `GET https://YOUR_DOMAIN/api/v1/health` and marketing `/privacy`, `/terms`, `/data-deletion`.
+
+## 3. Meta App Dashboard
+
+Point callbacks at the **same** production origin:
+
+- OAuth redirect: `https://YOUR_DOMAIN/api/oauth/meta/callback`
+- Deauthorize: `https://YOUR_DOMAIN/api/meta/deauthorize`
+- Data deletion: `https://YOUR_DOMAIN/api/meta/data-deletion`
+- Privacy / Terms URLs: `https://YOUR_DOMAIN/privacy`, `https://YOUR_DOMAIN/terms`
+
+## 4. Cron / scheduler for durable jobs
+
+Scheduled posts use Postgres `job_queue`. Something must call the processor periodically.
+
+### Option A — Vercel Cron (recommended if available)
+
+Add a cron that POSTs with the shared secret (example `vercel.json` fragment — adjust for your plan):
+
+```json
+{
+  "crons": [
+    {
+      "path": "/api/internal/jobs/process",
+      "schedule": "*/1 * * * *"
+    }
+  ]
+}
+```
+
+If the route expects `Authorization: Bearer $SCHEDULER_SECRET`, use a thin wrapper route or an external cron that can set headers. The stock processor route authenticates via bearer secret — prefer Option B/C when Vercel Cron cannot attach custom headers.
+
+### Option B — External cron (curl)
+
+```bash
+curl -X POST "https://YOUR_DOMAIN/api/internal/jobs/process" \
+  -H "Authorization: Bearer $SCHEDULER_SECRET"
+```
+
+Schedule every 1 minute (or your latency budget).
+
+### Option C — Long-running poller
+
+```bash
+SCHEDULER_SECRET=… APP_URL=https://YOUR_DOMAIN npm run worker:scheduler
+```
+
+Run on a small always-on host (Fly, Railway, systemd). Do not expose `SCHEDULER_SECRET`.
+
+## 5. Production checklist
+
+- [ ] HTTPS custom domain live
+- [ ] Env vars set on Vercel (no secrets in git)
+- [ ] Migrations `001`–`004` applied
+- [ ] Supabase Auth redirect URLs match production
+- [ ] Meta OAuth + deauth + data-deletion URLs match production
+- [ ] `TOKEN_ENCRYPTION_KEY` set **before** any Meta connect
+- [ ] Privacy, terms, data-deletion pages reachable
+- [ ] Scheduler authenticated and running
+- [ ] Test connect + publish with a real Page + IG professional account
+- [ ] Confirm disconnect / deauthorize clears tokens
+- [ ] Confirm `/data-deletion/status?code=` after a Meta deletion test
+- [ ] API key created; `/v1` publish works; foreign workspace ids 404
+- [ ] Rate limit / plan limit errors return structured codes (not blank 500s)
+- [ ] Logs do not contain access tokens or API keys
+
+## Reviewer demonstration environment
+
+Configure a stable demo for Meta App Review (and internal QA). **Do not fabricate posts, analytics, or credentials.**
+
+### What to configure
+
+1. Production (or dedicated staging) HTTPS URL registered in the Meta app.
+2. Supabase + all required env vars above.
+3. One demo workspace with:
+   - PostLayer user: email/password shared **privately** with Meta reviewers
+   - Connected Instagram professional + Facebook Page owned by the reviewer test Facebook user (or a dedicated test BM account)
+4. At least one **public HTTPS JPEG** URL Meta can fetch (host on a real CDN/S3 public object). Paste into Create Post during the screencast.
+5. Optional API key for Playground / `/v1` demo — create in dashboard; show once; do not commit.
+6. Optional: scheduler running if the screencast includes scheduled publish.
+
+### Expected flows (no fake success)
+
+| Flow | Expected |
+| --- | --- |
+| Connect | Facebook Login → select Page/IG → account shows **connected** |
+| Publish IG | Requires `mediaUrls[0]` HTTPS image; Graph success → external id; Graph error → failed with message |
+| Publish FB | Text and/or photo URL; Page token; same honesty rules |
+| Disconnect | Tokens null; status disconnected |
+| Meta data deletion | Callback returns confirmation code; status page shows completed/failed |
+| `/v1` without key | `401 missing_api_key` |
+| Bad media URL (localhost) | `400` SSRF/validation error |
+
+### What Meta reviewers need
+
+See **Reviewer instructions** in `META_APP_REVIEW.md`: PostLayer login, Facebook test user with Page + linked IG, step list, screencast covering connect → publish → privacy/deletion.
+
+## Rollback / secrets rotation
+
+- Rotate `META_APP_SECRET` → update Vercel → re-verify signed_request callbacks.
+- Rotate `TOKEN_ENCRYPTION_KEY` only with a planned re-encrypt/reconnect of all social accounts (key change invalidates ciphertext).
+- Revoke API keys in dashboard; hashed store means plaintext cannot be recovered.
+- Rotate `SCHEDULER_SECRET` and update cron/worker simultaneously.

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getMetaEnv, metaConfigErrorMessage } from "@/lib/meta/env";
+import { writeAuditEvent } from "@/lib/security/audit";
 import { getSupabaseEnv } from "@/lib/supabase/env";
 import { parseSignedRequest } from "@/lib/meta/signed-request";
 
@@ -46,6 +47,14 @@ export async function POST(request: Request) {
   if (error) {
     return NextResponse.json({ error: "Failed to revoke tokens" }, { status: 500 });
   }
+
+  await writeAuditEvent(admin, {
+    workspaceId: null,
+    action: "meta.deauthorize",
+    resourceType: "meta_user",
+    resourceId: payload.user_id,
+    details: { revoked: true },
+  });
 
   return NextResponse.json({ ok: true });
 }

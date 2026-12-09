@@ -127,9 +127,7 @@ export async function discoverMetaPages(
 }
 
 /** Debug helper that never returns the token itself. */
-export function redactToken(_token: string) {
-  return "[redacted]";
-}
+export { redactToken } from "@/lib/security/redact";
 
 export function longLivedExpiryIso(expiresInSeconds?: number) {
   if (!expiresInSeconds || expiresInSeconds <= 0) return null;

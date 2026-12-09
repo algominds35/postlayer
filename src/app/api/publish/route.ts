@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireWorkspaceContext } from "@/lib/auth-context";
 import { createAndPublish } from "@/lib/publishing/publish-post";
+import { writeAuditEvent } from "@/lib/security/audit";
+import { assertSafeMediaUrls } from "@/lib/security/safe-url";
 
 const bodySchema = z.object({
   socialAccountId: z.string().uuid().optional(),
@@ -39,6 +41,18 @@ export async function POST(request: Request) {
     );
   }
 
+  const mediaCheck = assertSafeMediaUrls(parsed.data.mediaUrls);
+  if (!mediaCheck.ok) {
+    return NextResponse.json(
+      {
+        success: false,
+        errorCode: mediaCheck.code,
+        errorMessage: mediaCheck.message,
+      },
+      { status: 400 },
+    );
+  }
+
   const accountIds =
     parsed.data.socialAccountIds ??
     (parsed.data.socialAccountId ? [parsed.data.socialAccountId] : []);
@@ -63,6 +77,19 @@ export async function POST(request: Request) {
       mediaUrls: parsed.data.mediaUrls,
       accountIds,
       scheduledAt: parsed.data.scheduledAt,
+    });
+
+    await writeAuditEvent(ctx.supabase, {
+      workspaceId: ctx.workspace.id,
+      actorUserId: ctx.user.id,
+      action: parsed.data.scheduledAt ? "publish.schedule" : "publish.create",
+      resourceType: "post",
+      resourceId: outcome.postId,
+      details: {
+        accountCount: accountIds.length,
+        hasMedia: Boolean(parsed.data.mediaUrls?.length),
+        status: outcome.status,
+      },
     });
 
     if (outcome.duplicateOf && outcome.targets.length === 0) {

@@ -1,6 +1,7 @@
 import { randomUUID } from "crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { decryptSecret, isTokenEncryptionConfigured } from "@/lib/crypto/token-encryption";
+import { assertSafeWebhookUrl } from "@/lib/security/safe-url";
 import type { WebhookEvent } from "./events";
 import { signWebhookPayload } from "./secrets";
 
@@ -38,6 +39,21 @@ export async function dispatchWebhookEvent(
   for (const hook of hooks) {
     const events = hook.events ?? [];
     if (events.length && !events.includes(event) && !events.includes("*")) {
+      continue;
+    }
+
+    const urlCheck = assertSafeWebhookUrl(hook.url);
+    if (!urlCheck.ok) {
+      await supabase.from("webhook_deliveries").insert({
+        webhook_id: hook.id,
+        workspace_id: workspaceId,
+        event_type: event,
+        payload,
+        status_code: null,
+        success: false,
+        error_message: `blocked_url:${urlCheck.code}`,
+        attempt: 1,
+      });
       continue;
     }
 

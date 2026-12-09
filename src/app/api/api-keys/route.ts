@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { generateApiKey } from "@/lib/api-keys";
 import { requireWorkspaceContext } from "@/lib/auth-context";
+import { writeAuditEvent } from "@/lib/security/audit";
 
 const createSchema = z.object({
   name: z.string().trim().min(1).max(80),
@@ -67,6 +68,15 @@ export async function POST(request: Request) {
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
+
+  await writeAuditEvent(ctx.supabase, {
+    workspaceId: ctx.workspace.id,
+    actorUserId: ctx.user.id,
+    action: "api_key.create",
+    resourceType: "api_key",
+    resourceId: data?.id,
+    details: { name: body.data.name, prefix: generated.prefix },
+  });
 
   return NextResponse.json({
     key: generated.key,

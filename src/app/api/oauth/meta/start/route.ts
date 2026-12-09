@@ -4,6 +4,7 @@ import { buildMetaAuthorizationUrl } from "@/adapters/social/meta/oauth";
 import { hashOpaqueToken, isTokenEncryptionConfigured } from "@/lib/crypto/token-encryption";
 import { requireWorkspaceContext } from "@/lib/auth-context";
 import { getMetaEnv, metaConfigErrorMessage } from "@/lib/meta/env";
+import { writeAuditEvent } from "@/lib/security/audit";
 
 const LIVE_PROVIDERS = new Set(["meta_instagram", "meta_facebook"]);
 
@@ -78,6 +79,14 @@ export async function GET(request: Request) {
       provider: provider as "meta_instagram" | "meta_facebook",
       state,
       rerequest: Boolean(reconnectAccountId),
+    });
+    await writeAuditEvent(ctx.supabase, {
+      workspaceId: ctx.workspace.id,
+      actorUserId: ctx.user.id,
+      action: reconnectAccountId ? "account.reconnect" : "oauth.start",
+      resourceType: "social_account",
+      resourceId: reconnectAccountId ?? null,
+      details: { provider },
     });
     return NextResponse.redirect(authUrl);
   } catch (err) {

@@ -3,6 +3,8 @@ import { withApiHandler } from "@/lib/api/auth";
 import { ApiHttpError } from "@/lib/api/errors";
 import { assertWithinPlanLimits } from "@/lib/api/usage";
 import { encryptSecret, isTokenEncryptionConfigured } from "@/lib/crypto/token-encryption";
+import { writeAuditEvent } from "@/lib/security/audit";
+import { assertSafeWebhookUrl } from "@/lib/security/safe-url";
 import { WEBHOOK_EVENTS } from "@/lib/webhooks/events";
 import { generateWebhookSecret } from "@/lib/webhooks/secrets";
 
@@ -52,12 +54,9 @@ export async function POST(request: Request) {
       });
     }
 
-    if (!parsed.data.url.startsWith("https://") && !parsed.data.url.startsWith("http://localhost")) {
-      throw new ApiHttpError(
-        400,
-        "invalid_webhook_url",
-        "Webhook URL must be HTTPS (or http://localhost for local testing).",
-      );
+    const urlCheck = assertSafeWebhookUrl(parsed.data.url);
+    if (!urlCheck.ok) {
+      throw new ApiHttpError(400, urlCheck.code, urlCheck.message);
     }
 
     const { count } = await ctx.admin
@@ -112,6 +111,19 @@ export async function POST(request: Request) {
         error?.message || "Could not create webhook",
       );
     }
+
+    await writeAuditEvent(ctx.admin, {
+      workspaceId: ctx.workspace.id,
+      action: "webhook.create",
+      resourceType: "webhook",
+      resourceId: data.id,
+      details: {
+        source: "api",
+        apiKeyId: ctx.apiKey.id,
+        url: parsed.data.url,
+        events: parsed.data.events,
+      },
+    });
 
     return {
       status: 201,

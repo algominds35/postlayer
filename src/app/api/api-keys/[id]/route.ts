@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireWorkspaceContext } from "@/lib/auth-context";
+import { writeAuditEvent } from "@/lib/security/audit";
 
 export async function DELETE(
   _request: Request,
@@ -28,6 +29,15 @@ export async function DELETE(
   if (!data) {
     return NextResponse.json({ error: "Key not found" }, { status: 404 });
   }
+
+  await writeAuditEvent(ctx.supabase, {
+    workspaceId: ctx.workspace.id,
+    actorUserId: ctx.user.id,
+    action: "api_key.revoke",
+    resourceType: "api_key",
+    resourceId: data.id,
+    details: { name: data.name, prefix: data.key_prefix },
+  });
 
   return NextResponse.json({ record: data });
 }

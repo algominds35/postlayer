@@ -31,20 +31,31 @@ Last updated: 2026-12-09 (Europe/Paris)
 - Dashboard: Playground, Request Logs, Scheduled Posts, Post History, Create Post (schedule), Webhooks
 - Migration `003_phase3_api.sql`; `.env.example` `SCHEDULER_SECRET`
 
+## Done (Phase 4)
+
+- Polished `META_APP_REVIEW.md`: permissions = code scopes only, Tech Provider notes, screencast + reviewer instructions, deletion/deauth, readiness matrix
+- `DEPLOYMENT.md`: Vercel + Supabase + cron/worker, production checklist, reviewer demo environment (no fabricated data)
+- Security helpers: SSRF URL guards, log redaction, audit_events writer; webhook `verifyWebhookSignature`
+- Wired media/webhook SSRF + audit into publish, webhooks, OAuth start, disconnect, API keys, Meta callbacks
+- Review-ready `/privacy`, `/terms`, `/data-deletion` copy
+- Migration `004_phase4_security.sql` (`audit_events`)
+- Tests for SSRF, redaction, webhook verify
+
 ## Outstanding (later phases)
 
-- Phase 4: Complete Meta App Review packet after live verification, security hardening, production deploy
 - Phase 5: More networks, Stripe billing, MCP implementation, SDKs, free tools
 - Finish S3 SigV4 presigned PUT when AWS SDK/signer is added
+- Live Meta App Review submission after credentials + screencast
 
 ## External dependencies
 
-- Supabase project (URL, anon key, service role, migrations 001–003 applied)
-- Production domain + hosting (e.g. Vercel)
+- Supabase project (URL, anon key, service role, migrations 001–004 applied)
+- Production domain + hosting (e.g. Vercel) — see `DEPLOYMENT.md`
 - Meta developer app (App ID/secret, OAuth + deauth + data-deletion URLs)
 - `TOKEN_ENCRYPTION_KEY`
 - `SCHEDULER_SECRET` (+ worker or cron)
 - S3-compatible storage for public media URLs
+- Meta Business / Tech Provider verification + Advanced Access
 - Stripe (Phase 5)
 
 ## Untested / blocked without credentials
@@ -56,5 +67,6 @@ Last updated: 2026-12-09 (Europe/Paris)
 - **Live Instagram image publish and Facebook Page publish**
 - **Live `/v1` publish + scheduled worker delivery**
 - Live S3 upload (presign not implemented; never faked)
-- Meta App Review submission
+- Meta App Review submission + screencast
 - Live webhook HTTPS delivery + Meta insights permissions
+- Live audit_events inserts against Postgres (migration 004)

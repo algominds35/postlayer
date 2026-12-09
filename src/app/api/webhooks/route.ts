@@ -3,6 +3,8 @@ import { z } from "zod";
 import { requireWorkspaceContext } from "@/lib/auth-context";
 import { getPlanById } from "@/config/pricing";
 import { encryptSecret, isTokenEncryptionConfigured } from "@/lib/crypto/token-encryption";
+import { writeAuditEvent } from "@/lib/security/audit";
+import { assertSafeWebhookUrl } from "@/lib/security/safe-url";
 import { WEBHOOK_EVENTS } from "@/lib/webhooks/dispatch";
 import { generateWebhookSecret } from "@/lib/webhooks/secrets";
 
@@ -45,6 +47,14 @@ export async function POST(request: Request) {
   const parsed = createSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
     return NextResponse.json({ error: "Invalid payload" }, { status: 400 });
+  }
+
+  const urlCheck = assertSafeWebhookUrl(parsed.data.url);
+  if (!urlCheck.ok) {
+    return NextResponse.json(
+      { error: urlCheck.message, code: urlCheck.code },
+      { status: 400 },
+    );
   }
 
   if (!isTokenEncryptionConfigured()) {
@@ -94,6 +104,15 @@ export async function POST(request: Request) {
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
+
+  await writeAuditEvent(ctx.supabase, {
+    workspaceId: ctx.workspace.id,
+    actorUserId: ctx.user.id,
+    action: "webhook.create",
+    resourceType: "webhook",
+    resourceId: data?.id,
+    details: { url: parsed.data.url, events: parsed.data.events },
+  });
 
   return NextResponse.json({
     webhook: data,

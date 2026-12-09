@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { siteConfig } from "@/config/site";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getMetaEnv, metaConfigErrorMessage } from "@/lib/meta/env";
+import { writeAuditEvent } from "@/lib/security/audit";
 import { getSupabaseEnv } from "@/lib/supabase/env";
 import { parseSignedRequest } from "@/lib/meta/signed-request";
 
@@ -76,6 +77,14 @@ export async function POST(request: Request) {
     .eq("confirmation_code", confirmationCode);
 
   const statusUrl = `${siteConfig.url.replace(/\/$/, "")}/data-deletion/status?code=${confirmationCode}`;
+
+  await writeAuditEvent(admin, {
+    workspaceId: null,
+    action: "meta.data_deletion",
+    resourceType: "meta_user",
+    resourceId: payload.user_id,
+    details: { confirmationCode, status },
+  });
 
   return NextResponse.json({
     url: statusUrl,

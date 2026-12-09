@@ -13,7 +13,7 @@ Premium developer-first social media infrastructure. Connect, publish, schedule,
 
 ## Status
 
-Phases 1–3: marketing site, auth, Meta OAuth/publish, **unified `/v1` publishing API**, durable scheduler, docs + playground. See [PROGRESS.md](./PROGRESS.md) and [META_APP_REVIEW.md](./META_APP_REVIEW.md).
+Phases 1–4: marketing site, auth, Meta OAuth/publish, **unified `/v1` publishing API**, durable scheduler, docs + playground, **App Review packet + security hardening + deployment docs**. See [PROGRESS.md](./PROGRESS.md), [META_APP_REVIEW.md](./META_APP_REVIEW.md), and [DEPLOYMENT.md](./DEPLOYMENT.md).
 
 ## Local setup
 
@@ -39,6 +39,7 @@ cp .env.example .env.local
 - [`supabase/migrations/001_initial_schema.sql`](./supabase/migrations/001_initial_schema.sql)
 - [`supabase/migrations/002_phase2_meta.sql`](./supabase/migrations/002_phase2_meta.sql)
 - [`supabase/migrations/003_phase3_api.sql`](./supabase/migrations/003_phase3_api.sql)
+- [`supabase/migrations/004_phase4_security.sql`](./supabase/migrations/004_phase4_security.sql)
 
 4. In Supabase Auth settings, configure Site URL + Redirect `…/api/auth/callback`.
 

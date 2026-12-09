@@ -14,7 +14,7 @@ export const docSections: DocSection[] = [
     keywords: ["start", "setup", "hello", "first", "key"],
     body: `## 1. Configure the environment
 
-Copy \`.env.example\` → \`.env.local\` and set Supabase, \`TOKEN_ENCRYPTION_KEY\`, and Meta credentials. Apply migrations \`001\`, \`002\`, and \`003\`.
+Copy \`.env.example\` → \`.env.local\` and set Supabase, \`TOKEN_ENCRYPTION_KEY\`, and Meta credentials. Apply migrations \`001\`–\`004\`. See also \`DEPLOYMENT.md\` and \`META_APP_REVIEW.md\`.
 
 ## 2. Create an API key
 
@@ -110,9 +110,10 @@ Every \`/v1\` query is scoped to the workspace that owns the API key. Cross-work
 | \`account_disconnected\` | 409/502 | Reconnect required |
 | \`meta_not_configured\` | 503 | Missing Meta env |
 | \`s3_presign_not_implemented\` | 501 | Upload signer not wired |
+| \`https_required\` / \`private_or_reserved_host\` | 400 | Media/webhook URL failed SSRF checks |
 | \`publish_failed\` | 502 | Upstream Graph error |
 
-Publish never returns \`success: true\` unless Meta adapters confirm delivery.`,
+Publish never returns \`success: true\` unless Meta adapters confirm delivery.`
   },
   {
     slug: "webhooks",
@@ -139,9 +140,11 @@ Headers:
 - \`X-PostLayer-Timestamp\`
 - \`X-PostLayer-Signature: v1=<hex>\`
 
-Signature = HMAC-SHA256(\`secret\`, \`{timestamp}.{rawBody}\`).
+Signature = HMAC-SHA256(\`secret\`, \`{timestamp}.{rawBody}\`). Use \`verifyWebhookSignature\` in \`src/lib/webhooks/secrets.ts\` (timing-safe, skew window).
 
-Delivery attempts are recorded in \`webhook_deliveries\` (dashboard + \`GET /api/v1/webhooks/{id}\`).`,
+Webhook URLs must be HTTPS (or \`http://localhost\` for local testing). Private/link-local hosts are rejected (SSRF guard).
+
+Delivery attempts are recorded in \`webhook_deliveries\` (dashboard + \`GET /api/v1/webhooks/{id}\`).`
   },
   {
     slug: "platform-limits",

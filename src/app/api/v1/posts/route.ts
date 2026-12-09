@@ -4,6 +4,8 @@ import { ApiHttpError } from "@/lib/api/errors";
 import { assertWithinPlanLimits, incrementUsage } from "@/lib/api/usage";
 import { createAndPublish } from "@/lib/publishing/publish-post";
 import { getPlanById } from "@/config/pricing";
+import { writeAuditEvent } from "@/lib/security/audit";
+import { assertSafeMediaUrls } from "@/lib/security/safe-url";
 
 const createSchema = z.object({
   socialAccountIds: z.array(z.string().uuid()).min(1).max(20),
@@ -85,6 +87,11 @@ export async function POST(request: Request) {
       });
     }
 
+    const mediaCheck = assertSafeMediaUrls(parsed.data.mediaUrls);
+    if (!mediaCheck.ok) {
+      throw new ApiHttpError(400, mediaCheck.code, mediaCheck.message);
+    }
+
     if (parsed.data.scheduledAt) {
       const when = new Date(parsed.data.scheduledAt).getTime();
       if (Number.isNaN(when) || when <= Date.now()) {
@@ -152,6 +159,19 @@ export async function POST(request: Request) {
     }
 
     await incrementUsage(ctx.admin, ctx.workspace.id, { postsCreated: 1 });
+
+    await writeAuditEvent(ctx.admin, {
+      workspaceId: ctx.workspace.id,
+      action: parsed.data.scheduledAt ? "publish.schedule" : "publish.create",
+      resourceType: "post",
+      resourceId: outcome.postId,
+      details: {
+        source: "api",
+        apiKeyId: ctx.apiKey.id,
+        accountCount: parsed.data.socialAccountIds.length,
+        status: outcome.status,
+      },
+    });
 
     const statusCode =
       outcome.status === "failed"

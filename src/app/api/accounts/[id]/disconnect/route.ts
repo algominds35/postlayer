@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireWorkspaceContext } from "@/lib/auth-context";
+import { writeAuditEvent } from "@/lib/security/audit";
 
 export async function POST(
   _request: Request,
@@ -30,6 +31,15 @@ export async function POST(
   if (!data) {
     return NextResponse.json({ error: "Account not found" }, { status: 404 });
   }
+
+  await writeAuditEvent(ctx.supabase, {
+    workspaceId: ctx.workspace.id,
+    actorUserId: ctx.user.id,
+    action: "account.disconnect",
+    resourceType: "social_account",
+    resourceId: data.id,
+    details: { provider: data.provider },
+  });
 
   return NextResponse.json({ ok: true, account: data });
 }
