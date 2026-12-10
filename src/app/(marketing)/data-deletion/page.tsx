@@ -21,8 +21,8 @@ export default function Page() {
           </h2>
           <p>
             Email{" "}
-            <a className="text-[var(--accent)] hover:underline" href="mailto:privacy@postlayer.dev">
-              privacy@postlayer.dev
+            <a className="text-[var(--accent)] hover:underline" href="mailto:algomind6@gmail.com">
+              algomind6@gmail.com
             </a>{" "}
             from the address on the account. We will remove profile, membership, API keys, stored
             social tokens, posts metadata we hold, and webhook configurations associated with your

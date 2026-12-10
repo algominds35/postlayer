@@ -78,8 +78,8 @@ export default function Page() {
           <h2 className="text-base font-medium text-[var(--foreground)]">Contact</h2>
           <p>
             Questions:{" "}
-            <a className="text-[var(--accent)] hover:underline" href="mailto:privacy@postlayer.dev">
-              privacy@postlayer.dev
+            <a className="text-[var(--accent)] hover:underline" href="mailto:algomind6@gmail.com">
+              algomind6@gmail.com
             </a>
             .
           </p>
