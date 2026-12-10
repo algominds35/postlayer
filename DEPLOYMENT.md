@@ -48,8 +48,8 @@ Browser / API clients
 ## 2. Vercel
 
 1. In [Vercel](https://vercel.com/new): **Import** → GitHub → `algominds35/postlayer` → Production Branch **`main`**.
-2. **Framework Preset: Next.js** (required). Do **not** leave Framework as Auto or Python. Auto can mis-detect Python from `packages/sdk-python/pyproject.toml` (SDK stub only — not the app). The repo root `vercel.json` also sets `"framework": "nextjs"` and `"buildCommand": "npm run build"`; still confirm the UI preset is **Next.js**.
-3. Root directory `/`; install `npm install` (or Vercel defaults). Confirm `package.json` and `vercel.json` are at the repo root after the GitHub mirror / zip upload lands.
+2. **Framework Preset: Next.js** (required). Do **not** leave Framework as Auto or Python. Auto can mis-detect Python from `packages/sdk-python/pyproject.toml` (SDK stub only — not the app). Root `vercel.json` pins `"framework": "nextjs"`, `"buildCommand": "npm run build"`, `"installCommand": "npm install"`, and `"outputDirectory": ".next"` so Vercel does not look under `packages/sdk-python/.next`. Still confirm the UI preset is **Next.js** and **Root Directory** is `/` (repo root), not `packages/sdk-python`.
+3. Root directory `/`; confirm `package.json` and `vercel.json` are at the repo root after the GitHub mirror / zip upload lands.
 4. Set environment variables (names from `.env.example` — paste values in the Vercel UI only):
 
 | Name | Notes |
