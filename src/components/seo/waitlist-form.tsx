@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -23,6 +24,40 @@ type WaitlistFormProps = {
   className?: string;
 };
 
+function WaitlistSuccess({
+  detail,
+  className,
+}: {
+  detail: string;
+  className?: string;
+}) {
+  return (
+    <div
+      className={cn(
+        "flex gap-3 rounded-lg border border-[color-mix(in_oklab,var(--success)_35%,var(--border))] bg-[color-mix(in_oklab,var(--success)_10%,var(--surface))] p-4",
+        className,
+      )}
+      role="status"
+      aria-live="polite"
+    >
+      <CheckCircle2
+        className="mt-0.5 h-6 w-6 shrink-0 text-[var(--success)]"
+        aria-hidden
+      />
+      <div className="min-w-0 space-y-1">
+        <p className="text-base font-semibold tracking-tight text-[var(--foreground)]">
+          You&apos;re on the waitlist
+        </p>
+        <p className="text-sm text-[var(--muted-foreground)]">{detail}</p>
+        <p className="text-xs text-[var(--muted-foreground)]">
+          Early access / beta updates only — Meta App Review is not claimed
+          complete.
+        </p>
+      </div>
+    </div>
+  );
+}
+
 export function WaitlistForm({
   source = "waitlist",
   variant = "full",
@@ -36,9 +71,15 @@ export function WaitlistForm({
     "idle",
   );
   const [message, setMessage] = useState<string | null>(null);
+  const [successDetail, setSuccessDetail] = useState(
+    "We'll email when beta access opens.",
+  );
+
+  const disabled = status === "loading" || status === "done";
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
+    if (status === "done") return;
     setStatus("loading");
     setMessage(null);
 
@@ -66,15 +107,13 @@ export function WaitlistForm({
       }
 
       setStatus("done");
-      setMessage(
+      setSuccessDetail(
         data.persisted
-          ? "You're on the list. We'll email when beta access opens."
+          ? "We'll email when beta access opens."
           : (data.message ??
             "Request received. Persistence needs Supabase — see DEPLOYMENT.md."),
       );
-      setEmail("");
-      setCompany("");
-      setUseCase("");
+      setMessage(null);
     } catch {
       setStatus("error");
       setMessage("Network error. Check your connection and try again.");
@@ -86,10 +125,17 @@ export function WaitlistForm({
   const useCaseId = `${idPrefix}-use-case`;
 
   if (variant === "compact") {
+    if (status === "done") {
+      return (
+        <WaitlistSuccess detail={successDetail} className={className} />
+      );
+    }
+
     return (
       <form
         onSubmit={onSubmit}
         className={cn("w-full max-w-xl space-y-3", className)}
+        aria-busy={status === "loading"}
       >
         <div className="flex flex-col gap-3 sm:flex-row sm:items-stretch">
           <Label htmlFor={emailId} className="sr-only">
@@ -103,27 +149,21 @@ export function WaitlistForm({
             placeholder="you@company.com"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
+            disabled={disabled}
             className="h-11 flex-1 bg-[var(--surface)] sm:min-w-[16rem]"
           />
           <Button
             type="submit"
             variant="accent"
             size="lg"
-            disabled={status === "loading"}
+            disabled={disabled}
             className="shrink-0"
           >
             {status === "loading" ? "Joining…" : "Join early access"}
           </Button>
         </div>
         {message ? (
-          <p
-            className={
-              status === "error"
-                ? "text-sm text-[var(--danger)]"
-                : "text-sm text-[var(--muted-foreground)]"
-            }
-            role="status"
-          >
+          <p className="text-sm text-[var(--danger)]" role="alert">
             {message}
           </p>
         ) : (
@@ -142,6 +182,15 @@ export function WaitlistForm({
     );
   }
 
+  if (status === "done") {
+    return (
+      <WaitlistSuccess
+        detail={successDetail}
+        className={cn("mt-10 max-w-lg", className)}
+      />
+    );
+  }
+
   return (
     <form
       onSubmit={onSubmit}
@@ -149,58 +198,54 @@ export function WaitlistForm({
         "mt-10 max-w-lg space-y-5 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-6",
         className,
       )}
+      aria-busy={status === "loading"}
     >
-      <div className="space-y-2">
-        <Label htmlFor={emailId}>Work email</Label>
-        <Input
-          id={emailId}
-          type="email"
-          required
-          autoComplete="email"
-          placeholder="you@company.com"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-        />
-      </div>
-      <div className="space-y-2">
-        <Label htmlFor={companyId}>Company (optional)</Label>
-        <Input
-          id={companyId}
-          type="text"
-          autoComplete="organization"
-          placeholder="Acme"
-          value={company}
-          onChange={(e) => setCompany(e.target.value)}
-        />
-      </div>
-      <div className="space-y-2">
-        <Label htmlFor={useCaseId}>What are you building? (optional)</Label>
-        <Input
-          id={useCaseId}
-          type="text"
-          placeholder="SaaS social scheduler, n8n workflows, agent tool…"
-          value={useCase}
-          onChange={(e) => setUseCase(e.target.value)}
-        />
-      </div>
-      <Button
-        type="submit"
-        variant="accent"
-        size="lg"
-        disabled={status === "loading"}
-        className="w-full sm:w-auto"
-      >
-        {status === "loading" ? "Joining…" : "Join beta waitlist"}
-      </Button>
-      {message ? (
-        <p
-          className={
-            status === "error"
-              ? "text-sm text-[var(--danger)]"
-              : "text-sm text-[var(--muted-foreground)]"
-          }
-          role="status"
+      <fieldset disabled={disabled} className="space-y-5 border-0 p-0">
+        <div className="space-y-2">
+          <Label htmlFor={emailId}>Work email</Label>
+          <Input
+            id={emailId}
+            type="email"
+            required
+            autoComplete="email"
+            placeholder="you@company.com"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor={companyId}>Company (optional)</Label>
+          <Input
+            id={companyId}
+            type="text"
+            autoComplete="organization"
+            placeholder="Acme"
+            value={company}
+            onChange={(e) => setCompany(e.target.value)}
+          />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor={useCaseId}>What are you building? (optional)</Label>
+          <Input
+            id={useCaseId}
+            type="text"
+            placeholder="SaaS social scheduler, n8n workflows, agent tool…"
+            value={useCase}
+            onChange={(e) => setUseCase(e.target.value)}
+          />
+        </div>
+        <Button
+          type="submit"
+          variant="accent"
+          size="lg"
+          disabled={disabled}
+          className="w-full sm:w-auto"
         >
+          {status === "loading" ? "Joining…" : "Join beta waitlist"}
+        </Button>
+      </fieldset>
+      {message ? (
+        <p className="text-sm text-[var(--danger)]" role="alert">
           {message}
         </p>
       ) : (
