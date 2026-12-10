@@ -47,9 +47,10 @@ Browser / API clients
 
 ## 2. Vercel
 
-1. In [Vercel](https://vercel.com/new): **Import** → GitHub → `algominds35/postlayer` → Framework **Next.js** → Production Branch **`main`**.
-2. Root directory `/`; build `next build` / install `npm install` (or Vercel defaults). Confirm `package.json` is at the repo root after the GitHub mirror lands.
-3. Set environment variables (names from `.env.example` — paste values in the Vercel UI only):
+1. In [Vercel](https://vercel.com/new): **Import** → GitHub → `algominds35/postlayer` → Production Branch **`main`**.
+2. **Framework Preset: Next.js** (required). Do **not** leave Framework as Auto or Python. Auto can mis-detect Python from `packages/sdk-python/pyproject.toml` (SDK stub only — not the app). The repo root `vercel.json` also sets `"framework": "nextjs"` and `"buildCommand": "npm run build"`; still confirm the UI preset is **Next.js**.
+3. Root directory `/`; install `npm install` (or Vercel defaults). Confirm `package.json` and `vercel.json` are at the repo root after the GitHub mirror / zip upload lands.
+4. Set environment variables (names from `.env.example` — paste values in the Vercel UI only):
 
 | Name | Notes |
 | --- | --- |
@@ -67,13 +68,13 @@ Browser / API clients
 | `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | Publishable key (Checkout UI optional) |
 | `STRIPE_PRICE_DEVELOPER` / `_GROWTH` / `_BUSINESS` / `_SCALE` | Recurring Price IDs |
 
-4. Deploy production. Custom domain + HTTPS required for Meta OAuth.
-5. Smoke: `GET https://YOUR_DOMAIN/api/v1/health` and marketing `/privacy`, `/terms`, `/data-deletion`.
+5. Deploy production. Custom domain + HTTPS required for Meta OAuth.
+6. Smoke: `GET https://YOUR_DOMAIN/api/v1/health` and marketing `/privacy`, `/terms`, `/data-deletion`.
 
 ### Vercel next steps (checklist)
 
-1. Ensure GitHub `main` has the full stack (`package.json`, `src/`, `supabase/migrations`).
-2. Import `algominds35/postlayer` and deploy once with placeholder-safe public env if needed; expect auth/Meta/Stripe flows to fail until real secrets exist.
+1. Ensure GitHub `main` (or uploaded zip) has the full stack (`package.json`, `vercel.json`, `src/`, `supabase/migrations`).
+2. Import with **Framework Preset = Next.js** (avoid Python from `packages/sdk-python/pyproject.toml`); deploy once with placeholder-safe public env if needed; expect auth/Meta/Stripe flows to fail until real secrets exist.
 3. Apply Supabase migrations `001`–`005`, then fill every required env var in the table above.
 4. Attach custom domain + HTTPS; update Meta callback URLs and Supabase Auth redirect URLs to that origin.
 5. Wire scheduler (cron/worker) with `SCHEDULER_SECRET`.
