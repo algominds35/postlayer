@@ -1,9 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { cn } from "@/lib/utils";
 
 type WaitlistResponse = {
   ok?: boolean;
@@ -12,7 +14,21 @@ type WaitlistResponse = {
   message?: string;
 };
 
-export function WaitlistForm({ source = "waitlist" }: { source?: string }) {
+type WaitlistFormProps = {
+  source?: string;
+  /** full = email + optional fields; compact = hero/CTA email row */
+  variant?: "full" | "compact";
+  /** Prefix for input ids when multiple forms can mount */
+  idPrefix?: string;
+  className?: string;
+};
+
+export function WaitlistForm({
+  source = "waitlist",
+  variant = "full",
+  idPrefix = "waitlist",
+  className,
+}: WaitlistFormProps) {
   const [email, setEmail] = useState("");
   const [company, setCompany] = useState("");
   const [useCase, setUseCase] = useState("");
@@ -65,15 +81,79 @@ export function WaitlistForm({ source = "waitlist" }: { source?: string }) {
     }
   }
 
+  const emailId = `${idPrefix}-email`;
+  const companyId = `${idPrefix}-company`;
+  const useCaseId = `${idPrefix}-use-case`;
+
+  if (variant === "compact") {
+    return (
+      <form
+        onSubmit={onSubmit}
+        className={cn("w-full max-w-xl space-y-3", className)}
+      >
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-stretch">
+          <Label htmlFor={emailId} className="sr-only">
+            Work email
+          </Label>
+          <Input
+            id={emailId}
+            type="email"
+            required
+            autoComplete="email"
+            placeholder="you@company.com"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            className="h-11 flex-1 bg-[var(--surface)] sm:min-w-[16rem]"
+          />
+          <Button
+            type="submit"
+            variant="accent"
+            size="lg"
+            disabled={status === "loading"}
+            className="shrink-0"
+          >
+            {status === "loading" ? "Joining…" : "Join early access"}
+          </Button>
+        </div>
+        {message ? (
+          <p
+            className={
+              status === "error"
+                ? "text-sm text-[var(--danger)]"
+                : "text-sm text-[var(--muted-foreground)]"
+            }
+            role="status"
+          >
+            {message}
+          </p>
+        ) : (
+          <p className="text-xs text-[var(--muted-foreground)]">
+            Beta / early access updates only — Meta App Review is not claimed
+            complete.{" "}
+            <Link
+              href="/waitlist"
+              className="underline underline-offset-2 hover:text-[var(--foreground)]"
+            >
+              Full waitlist details
+            </Link>
+          </p>
+        )}
+      </form>
+    );
+  }
+
   return (
     <form
       onSubmit={onSubmit}
-      className="mt-10 max-w-lg space-y-5 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-6"
+      className={cn(
+        "mt-10 max-w-lg space-y-5 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-6",
+        className,
+      )}
     >
       <div className="space-y-2">
-        <Label htmlFor="waitlist-email">Work email</Label>
+        <Label htmlFor={emailId}>Work email</Label>
         <Input
-          id="waitlist-email"
+          id={emailId}
           type="email"
           required
           autoComplete="email"
@@ -83,9 +163,9 @@ export function WaitlistForm({ source = "waitlist" }: { source?: string }) {
         />
       </div>
       <div className="space-y-2">
-        <Label htmlFor="waitlist-company">Company (optional)</Label>
+        <Label htmlFor={companyId}>Company (optional)</Label>
         <Input
-          id="waitlist-company"
+          id={companyId}
           type="text"
           autoComplete="organization"
           placeholder="Acme"
@@ -94,9 +174,9 @@ export function WaitlistForm({ source = "waitlist" }: { source?: string }) {
         />
       </div>
       <div className="space-y-2">
-        <Label htmlFor="waitlist-use-case">What are you building? (optional)</Label>
+        <Label htmlFor={useCaseId}>What are you building? (optional)</Label>
         <Input
-          id="waitlist-use-case"
+          id={useCaseId}
           type="text"
           placeholder="SaaS social scheduler, n8n workflows, agent tool…"
           value={useCase}
