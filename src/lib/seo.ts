@@ -19,6 +19,9 @@ export function createMetadata({
   const pageDescription = description ?? siteConfig.description;
   const url = absoluteUrl(path);
 
+  const googleVerification =
+    process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION?.trim() || undefined;
+
   return {
     title: pageTitle,
     description: pageDescription,
@@ -39,5 +42,8 @@ export function createMetadata({
     robots: noIndex
       ? { index: false, follow: false }
       : { index: true, follow: true },
+    ...(googleVerification
+      ? { verification: { google: googleVerification } }
+      : {}),
   };
 }

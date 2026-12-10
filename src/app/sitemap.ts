@@ -9,6 +9,7 @@ const staticRoutes = [
   "/features",
   "/platforms",
   "/integrations",
+  "/guides",
   "/docs",
   "/docs/quickstart",
   "/docs/authentication",
@@ -38,12 +39,15 @@ const staticRoutes = [
 ];
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const lastModified = new Date("2026-12-09T00:00:00.000Z");
-  const routes = [
-    ...staticRoutes,
-    ...freeTools.map((t) => t.path),
-    ...seoLandings.map((l) => l.path),
-  ];
+  const lastModified = new Date("2026-12-10T00:00:00.000Z");
+  const landingPaths = seoLandings.map((l) => l.path);
+  const routes = Array.from(
+    new Set([
+      ...staticRoutes,
+      ...freeTools.map((t) => t.path),
+      ...landingPaths,
+    ]),
+  );
 
   return routes.map((path) => ({
     url: absoluteUrl(path),

@@ -3,6 +3,7 @@ export const marketingNav = [
   { href: "/platforms", label: "Platforms" },
   { href: "/pricing", label: "Pricing" },
   { href: "/docs", label: "Docs" },
+  { href: "/guides", label: "Guides" },
   { href: "/integrations", label: "Integrations" },
 ] as const;
 
@@ -12,14 +13,18 @@ export const marketingFooter = {
     { href: "/pricing", label: "Pricing" },
     { href: "/platforms", label: "Supported platforms" },
     { href: "/social-media-api", label: "Social Media API" },
+    { href: "/guides", label: "SEO guides" },
     { href: "/integrations", label: "Integrations" },
     { href: "/mcp", label: "MCP server" },
     { href: "/tools", label: "Free tools" },
+    { href: "/waitlist", label: "Beta waitlist" },
   ],
   developers: [
     { href: "/docs", label: "Documentation" },
     { href: "/api-reference", label: "API reference" },
     { href: "/docs/mcp", label: "MCP" },
+    { href: "/social-media-webhooks", label: "Webhooks" },
+    { href: "/alternatives/social-media-publishing-apis", label: "Alternatives" },
     { href: "/integrations/n8n", label: "n8n" },
     { href: "/integrations/make", label: "Make" },
     { href: "/integrations/zapier", label: "Zapier" },
@@ -29,6 +34,7 @@ export const marketingFooter = {
   company: [
     { href: "/about", label: "About" },
     { href: "/contact", label: "Contact" },
+    { href: "/waitlist", label: "Early access" },
     { href: "/privacy", label: "Privacy" },
     { href: "/terms", label: "Terms" },
     { href: "/data-deletion", label: "Data deletion" },

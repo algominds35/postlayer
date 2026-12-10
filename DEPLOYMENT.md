@@ -43,7 +43,8 @@ Browser / API clients
    - `supabase/migrations/003_phase3_api.sql`
    - `supabase/migrations/004_phase4_security.sql`
    - `supabase/migrations/005_phase5_stripe.sql` (billing customers / subscriptions)
-4. Confirm RLS policies are enabled (migrations set them). Service role bypasses RLS for `/v1`, Meta callbacks, and Stripe webhooks — keep the key server-only.
+   - `supabase/migrations/006_phase6_waitlist.sql` (beta waitlist emails for `/waitlist`)
+4. Confirm RLS policies are enabled (migrations set them). Service role bypasses RLS for `/v1`, Meta callbacks, Stripe webhooks, and `POST /api/waitlist` — keep the key server-only.
 
 ## 2. Vercel
 
@@ -67,15 +68,17 @@ Browser / API clients
 | `STRIPE_WEBHOOK_SECRET` | Stripe Dashboard → Webhooks signing secret |
 | `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | Publishable key (Checkout UI optional) |
 | `STRIPE_PRICE_DEVELOPER` / `_GROWTH` / `_BUSINESS` / `_SCALE` | Recurring Price IDs |
+| `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION` | Optional Google Search Console verification token (meta tag via Next.js `metadata.verification`) |
 
 5. Deploy production. Custom domain + HTTPS required for Meta OAuth.
-6. Smoke: `GET https://YOUR_DOMAIN/api/v1/health` and marketing `/privacy`, `/terms`, `/data-deletion`.
+6. Smoke: `GET https://YOUR_DOMAIN/api/v1/health` and marketing `/privacy`, `/terms`, `/data-deletion`, `/sitemap.xml`, `/guides`, `/waitlist`.
+7. Waitlist: after migration `006`, `POST /api/waitlist` with `{ "email": "…" }` persists to `beta_waitlist`. Without Supabase service role, production returns `503` with setup instructions; local/dev may append `.data/waitlist.jsonl`.
 
 ### Vercel next steps (checklist)
 
 1. Ensure GitHub `main` (or uploaded zip) has the full stack (`package.json`, `vercel.json`, `src/`, `supabase/migrations`).
 2. Import with **Framework Preset = Next.js** (avoid Python from `packages/sdk-python/pyproject.toml`); deploy once with placeholder-safe public env if needed; expect auth/Meta/Stripe flows to fail until real secrets exist.
-3. Apply Supabase migrations `001`–`005`, then fill every required env var in the table above.
+3. Apply Supabase migrations `001`–`006`, then fill every required env var in the table above (optional: `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION`).
 4. Attach custom domain + HTTPS; update Meta callback URLs and Supabase Auth redirect URLs to that origin.
 5. Wire scheduler (cron/worker) with `SCHEDULER_SECRET`.
 6. Only after Meta app + tokens: test connect/publish. Only after Stripe Dashboard prices/webhook: test checkout — **do not claim either is live beforehand**.
@@ -131,7 +134,7 @@ Run on a small always-on host (Fly, Railway, systemd). Do not expose `SCHEDULER_
 
 - [ ] HTTPS custom domain live
 - [ ] Env vars set on Vercel (no secrets in git)
-- [ ] Migrations `001`–`005` applied
+- [ ] Migrations `001`–`006` applied (006 = beta waitlist)
 - [ ] Supabase Auth redirect URLs match production
 - [ ] Meta OAuth + deauth + data-deletion URLs match production
 - [ ] `TOKEN_ENCRYPTION_KEY` set **before** any Meta connect

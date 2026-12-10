@@ -67,6 +67,13 @@ Last updated: 2026-12-09 (Europe/Paris)
 - Integration guides: `/integrations/n8n`, `/integrations/make`, `/integrations/zapier` (BYO HTTP + webhooks; native apps coming soon / not submitted)
 - Out of scope kept honest: no Zapier/Make store submissions; no multi-platform beyond Meta
 
+## Done (Phase 6 slice — organic SEO acquisition)
+
+- Enriched SEO landings (sections, FAQs + JSON-LD, comparison tables, code samples, breadcrumbs, availability badges)
+- New routes: `/guides`, `/social-media-webhooks`, `/alternatives/social-media-publishing-apis`, `/waitlist`
+- Beta waitlist API + migration `006_phase6_waitlist.sql` (graceful without Supabase in local/dev)
+- `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION` hook; sitemap/nav/footer updates; `DEPLOYMENT.md` notes
+
 ## Outstanding (later phases)
 
 - Remaining Phase 5: more networks; hosted MCP product; publish SDKs to registries
@@ -77,7 +84,7 @@ Last updated: 2026-12-09 (Europe/Paris)
 
 ## External dependencies
 
-- Supabase project (URL, anon key, service role, migrations 001–005 applied)
+- Supabase project (URL, anon key, service role, migrations 001–006 applied)
 - Production domain + hosting (e.g. Vercel) — see `DEPLOYMENT.md`
 - Meta developer app (App ID/secret, OAuth + deauth + data-deletion URLs)
 - `TOKEN_ENCRYPTION_KEY`
